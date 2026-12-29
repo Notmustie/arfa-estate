@@ -3,10 +3,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <title>ARFA estate</title>
+<link rel="icon" type="image/png" href="favicon.png?v=12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=11"></head><body>
-<header><h1>ARFA estate</h1><p id="sub"></p>
+<link rel="stylesheet" href="style.css?v=12"></head><body>
+<header><h1><img src="favicon.png?v=12" alt="" width="96" height="96">ARFA estate</h1><p id="sub"></p>
 <nav id="nav" hidden><button data-p="map">Map</button><button data-p="sales">Sales</button><button data-p="approvals" id="navReq">Approvals<span class="badge" id="nReq" hidden></span></button><button data-p="people" id="navPeople">People</button></nav>
 <div class="who" id="whoBox" hidden><span id="meName"></span><button id="bPw" type="button">Change password</button><button id="bOut" type="button">Sign out</button></div></header>
 <div class="gate" id="gate"><p class="note">Loading…</p></div>
@@ -44,8 +45,8 @@
 </div>
 <p id="msg" class="toast" role="status" hidden></p>
 <dialog id="dlgPw"><form method="dialog" class="form" style="margin:0"><label for="npw">New password (at least 8 characters)</label><input type="password" id="npw" minlength="8" required autocomplete="new-password"><p class="err" role="alert"></p><div class="row"><button class="primary" value="ok">Change password</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog>
-<script src="supabase.js?v=11"></script>
-<script src="config.js?v=11"></script>
-<script src="api.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="supabase.js?v=12"></script>
+<script src="config.js?v=12"></script>
+<script src="api.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body></html>
