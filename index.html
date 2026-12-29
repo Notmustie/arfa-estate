@@ -3,11 +3,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <title>ARFA estate</title>
-<link rel="icon" type="image/png" href="favicon.png?v=13">
+<link rel="icon" type="image/png" href="favicon.png?v=14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=13"></head><body>
-<header><h1><img src="favicon.png?v=13" alt="" width="96" height="96">ARFA estate</h1><p id="sub"></p>
+<link rel="stylesheet" href="style.css?v=14"></head><body>
+<header><h1><img src="favicon.png?v=14" alt="" width="96" height="96">ARFA estate</h1><p id="sub"></p>
 <nav id="nav" hidden><button data-p="map">Map</button><button data-p="sales">Sales</button><button data-p="approvals" id="navReq">Approvals<span class="badge" id="nReq" hidden></span></button><button data-p="activity" id="navActivity">Activity</button><button data-p="people" id="navPeople">People</button></nav>
 <div class="who" id="whoBox" hidden><span id="meName"></span><button id="bPw" type="button">Change password</button><button id="bOut" type="button">Sign out</button></div></header>
 <div class="gate" id="gate"><p class="note">Loading…</p></div>
@@ -28,6 +28,7 @@
     <div><label for="fMin">Area from (m²)</label><input id="fMin" type="number" inputmode="numeric" min="0"></div>
     <div><label for="fMax">Area to (m²)</label><input id="fMax" type="number" inputmode="numeric" min="0"></div>
     <div><label for="fUse">Land use</label><select id="fUse"></select></div>
+    <div><label for="fLand">KADGIS and CofO</label><select id="fLand"><option value="">Any</option><optgroup label="KADGIS processing"><option value="kadgis:On-going">On-going at KADGIS</option><option value="kadgis:Processed">Processed by KADGIS</option><option value="kadgis:None">KADGIS: none</option><option value="kadgis:-">KADGIS: not recorded</option></optgroup><optgroup label="CofO"><option value="cofo:On-going">CofO on-going</option><option value="cofo:Processed">CofO processed</option><option value="wait:">CofO not collected yet</option><option value="cofo:None">CofO: none</option><option value="cofo:-">CofO: not recorded</option></optgroup><option value="kdl:">Has a KDL number</option></select></div>
     <label class="check" for="fReview" style="align-self:end"><input id="fReview" type="checkbox"> Needs review</label></div></details>
   <div class="count"><div><b id="nRes">0</b> <span id="nResTxt">plots match</span></div>
     <div class="row"><button id="clear" type="button">Clear</button><button id="dlCsv" type="button">CSV</button><button id="dlPdf" type="button">Report (PDF)</button></div></div>
@@ -46,8 +47,8 @@
 </div>
 <p id="msg" class="toast" role="status" hidden></p>
 <dialog id="dlgPw"><form method="dialog" class="form" style="margin:0"><label for="npw">New password (at least 8 characters)</label><input type="password" id="npw" minlength="8" required autocomplete="new-password"><p class="err" role="alert"></p><div class="row"><button class="primary" value="ok">Change password</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog>
-<script src="supabase.js?v=13"></script>
-<script src="config.js?v=13"></script>
-<script src="api.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="supabase.js?v=14"></script>
+<script src="config.js?v=14"></script>
+<script src="api.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </body></html>

@@ -2,7 +2,7 @@
 window.ArfaApi = function (cfg) {
   const sb = window.supabase.createClient(cfg.url, cfg.key);
   const ok = async q => { const { data, error } = await q; if (error) throw error; return data; };
-  const PLOT = 'plot_id,address,plot_no,block,area_m2,density,plot_group,land_use,status,current_owner,phone,owner_since,agreed_price,paid,balance,settled,beacons,sides,outline,note,needs_review,sheet_history,road_id,density_override,reserved_for,for_sale,disputed,dispute_reason,previous_owners,sale_beneficiary,ownership_note';
+  const PLOT = 'plot_id,address,plot_no,block,area_m2,density,plot_group,land_use,status,current_owner,phone,owner_since,agreed_price,paid,balance,settled,beacons,sides,outline,note,needs_review,sheet_history,road_id,density_override,reserved_for,for_sale,disputed,dispute_reason,previous_owners,sale_beneficiary,ownership_note,kadgis_status,kadgis_date,kdl_number,cofo_status,cofo_number,cofo_date,cofo_collected';
   // the server hands out rows in pages
   const all = async make => { const out = []; for (let i = 0; ; i += 1000) { const r = await ok(make().range(i, i + 999)); out.push(...r); if (r.length < 1000) return out; } };
   const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
@@ -27,11 +27,13 @@ window.ArfaApi = function (cfg) {
     chain: ids => inParts(ids, c => sb.from('ownership_chain').select('plot_id,ownership_id,start_date,end_date,acquired,agreed_price,reference_no,owners').in('plot_id', c)),
     payments: async id => (await ok(sb.from('transactions').select('id,paid_on,amount,kind,receipt_no,cancelled_at,ownerships!inner(plot_id)').eq('ownerships.plot_id', id).order('paid_on', { nullsFirst: true }))),
     // sales page
-    owners: () => all(() => sb.from('owners').select('id,kind,name,contact_person,phone,phone2,email,address,permanent_address').order('id')),
+    owners: () => all(() => sb.from('owners').select('id,kind,name,contact_person,phone,phone2,email,address,permanent_address,next_of_kin,next_of_kin_phone').order('id')),
     holdings: () => all(() => sb.from('ownership_owners').select('ownership_id,owner_id,ownerships(plot_id,end_date)').order('ownership_id').order('owner_id')),
     allPayments: () => all(() => sb.from('transactions').select('id,ownership_id,paid_on,amount,kind,method,receipt_no,note,cancelled_at,cancel_reason,ownerships(plot_id)').order('id')),
     ownerReport: id => ok(sb.rpc('owner_report', { p_owner: id })),
     recordSale: s => ok(sb.rpc('record_sale', { p_plot: s.plot, p_owners: s.owners, p_new_owners: s.fresh, p_how: s.how, p_date: s.date, p_price: s.price, p_reference: s.ref, p_paid: s.paid, p_method: s.method, p_receipt: s.receipt })),
+    saveIds: (id, nin, passport) => ok(sb.rpc('save_owner_ids', { p_owner: id, p_nin: nin, p_passport: passport })),
+    saveLand: l => ok(sb.rpc('save_land_record', { p_plot: l.plot, p_kadgis_status: l.kadgis_status, p_kadgis_date: l.kadgis_date, p_kdl: l.kdl_number, p_cofo_status: l.cofo_status, p_cofo_number: l.cofo_number, p_cofo_date: l.cofo_date, p_collected: l.cofo_collected })),
     editSale: s => ok(sb.rpc('edit_sale', { p_plot: s.plot, p_price: s.price, p_reference: s.ref, p_settled: s.settled })),
     addPayment: t => ok(sb.rpc('add_payment', { p_plot: t.plot, p_date: t.date, p_amount: t.amount, p_kind: t.kind, p_method: t.method, p_receipt: t.receipt, p_note: t.note })),
     cancelPayment: (id, why) => ok(sb.rpc('cancel_payment', { p_id: id, p_reason: why })),

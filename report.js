@@ -46,7 +46,7 @@ function build({plots,rec,status,base,road,filters,certs}){
       for(const k of base.blocks)lab(k.b,X(k._c[0]),Y(k._c[1]),{b:1,s:8});
       for(const r of base.roads){const t=road([r.n,r.c]);if(t)for(const l of r.l||[])lab(t,X(l[0]),Y(l[1]),{i:1,s:6.5,c:ACC})}})}
   function plotPage(p,all){const r=rec[p.pid]||{};head('Plot report');T(p.k||('Plot '+p.n),M,30,{b:1,s:22,c:DEEP});T(p.pid,W-M,30,{b:1,s:12,c:MUTE,opt:{align:'right'}});
-    const facts=[['Status',status(p)],['Area',area(p)],['Block',p.b||'Not assigned'],['Plot number',p.n],['Road',p._road||'None recorded'],['Also adjoins',p.rd.map(road).filter(t=>t!==p._road).join(', ')],['Group',p.group],['Density',p.density],['Land use',p.lu],['Beacons',p.bc||'None recorded'],['Note',p.nt]].filter(f=>f[1]);
+    const facts=[['Status',status(p)],['Area',area(p)],['Block',p.b||'Not assigned'],['Plot number',p.n],['Road',p._road||'None recorded'],['Also adjoins',p.rd.map(road).filter(t=>t!==p._road).join(', ')],['Group',p.group],['Density',p.density],['Land use',p.lu],['Beacons',p.bc||'None recorded'],['KADGIS',p.land.kadgis],['KDL number',p.land.kdl],['CofO',p.land.cofo+(p.land.past?'. In a previous owner\'s name':'')],['Note',p.nt]].filter(f=>f[1]);
     let y=39;const lx=M,vx=M+25,cw=54;for(const [k,v] of facts){doc.setFont('helvetica','normal');doc.setFontSize(9.5);const L=doc.splitTextToSize(safe(v),cw).slice(0,k==='Beacons'?4:3);T(k,lx,y,{c:MUTE});T(L.join('\n'),vx,y,{b:k==='Area'||k==='Status'});y+=4.3*L.length+1.9}
     sketch(p,W-M-96,35,96,84);let y2=Math.max(y+2,124);
     T('Owner record',M,y2,{b:1,s:11});y2+=6;const own=(r.rows||[]).filter(f=>f[1]);
@@ -72,8 +72,8 @@ function build({plots,rec,status,base,road,filters,certs}){
     let y=60+s*.42;for(const l of N){T(l,L,y,{f:1,s,c:INK});y+=s*.41}y-=s*.41;doc.setDrawColor(...AMBER);doc.setLineWidth(.9);doc.line(L,y+3.6,L+36,y+3.6);y+=10.5;
     const say=(c.full?(c.joint?'are the recorded joint owners of ':'is the recorded owner of '):(c.joint?'are the recorded joint allottees of ':'is the recorded allottee of '))+(p.k?'plot '+p.k:'plot '+p.n+' ('+p.pid+')')+' in the ARFA Eco Neighbourhood layout, Dankande, Kaduna, as described and shown on this page.';
     doc.setFont('helvetica','normal');doc.setFontSize(11);const B=doc.splitTextToSize(safe(say),TW);T(B.join('\n'),L,y,{s:11});y+=B.length*4.5+3.5;
-    const more=c.since?['Owner since',c.since]:p.lu?['Land use',p.lu]:p.density?['Density',p.density]:null,F=[['Plot address',p.k||'Plot '+p.n],['Plot ID',p.pid],['Area',area(p)],['Block',p.b||'Not assigned'],['Road',p._road||'None recorded'],more,['Certificate number',c.no],['Date of issue',c.date]],cx=[L,L+50,L+126],cw=[48,74,TW-126];
-    F.forEach((f,i)=>{if(!f)return;const k=i%3,yy=y+Math.floor(i/3)*11.4;T(f[0],cx[k],yy,{s:8,c:MUTE});let z=11;doc.setFont('helvetica','bold');for(;z>8;z-=.5){doc.setFontSize(z);if(doc.getTextWidth(safe(f[1]))<=cw[k])break}T(fitText(f[1],cw[k],z,1),cx[k],yy+4.7,{b:1,s:z})});y+=36.5;
+    const more=c.since?['Owner since',c.since]:p.lu?['Land use',p.lu]:p.density?['Density',p.density]:null,F=[['Plot address',p.k||'Plot '+p.n],['Plot ID',p.pid],['Area',area(p)],['Block',p.b||'Not assigned'],['Road',p._road||'None recorded'],more,['KDL number',p.land.kdl],['CofO',p.land.past?'In a previous owner\'s name':p.land.brief],['KADGIS processing',p.land.kadgis],['Certificate number',c.no],['Date of issue',c.date]],cx=[L,L+50,L+126],cw=[48,74,TW-126];
+    F.forEach((f,i)=>{if(!f)return;const k=i%3,yy=y+Math.floor(i/3)*11.4;T(f[0],cx[k],yy,{s:8,c:MUTE});let z=11;doc.setFont('helvetica','bold');for(;z>8;z-=.5){doc.setFontSize(z);if(doc.getTextWidth(safe(f[1]))<=cw[k])break}T(fitText(f[1],cw[k],z,1),cx[k],yy+4.7,{b:1,s:z})});y+=47.4;
     if(!c.full){T('This certificate records an allocation. It does not confirm that the plot has been paid for in full.',L,y-2,{s:8.6,c:[176,32,32]});y+=5}
     // two drawings side by side, then the measurements. The drawings give up height when there are many sides.
     const sign=H-46,n=p.d.length,cols=n>18?3:2,per=Math.ceil(n/cols),th=3+per*Math.min(4.8,34/per),gap=6,pw=(TW-gap)/2,ph=Math.min(84,sign-18-th-9.5-y),x2=L+pw+gap;
@@ -109,4 +109,19 @@ function tables({title,kicker,sub,note,facts=[],sections,by}){const {doc,W,H,M,T
     for(const r of s.rows){if(y>H-22){page();th()}line(r,{s:8.5},1);y+=5.1}
     if(s.total){if(y>H-22){page();th()}doc.line(M,y-3.4,W-M,y-3.4);y+=.6;line(s.total,{s:8.5,b:1},2);y+=6}}
   foot(by,'From the ARFA estate records on the date shown. Not a receipt or a title document.');return doc}
-return {build,tables,art}})();
+// ---------- payment receipt: one A4 page, the customer's copy above and the office copy below ----------
+const ONES=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+const under=n=>n<20?ONES[n]:n<100?TENS[Math.floor(n/10)]+(n%10?'-'+ONES[n%10]:''):ONES[Math.floor(n/100)]+' hundred'+(n%100?' and '+under(n%100):'');
+function words(v){const k=Math.round(v*100),kobo=k%100;let n=Math.floor(k/100),out=[];for(const [s,t] of [[1e9,'billion'],[1e6,'million'],[1e3,'thousand']])if(n>=s){out.push(under(Math.floor(n/s))+' '+t);n%=s}if(n)out.push((out.length&&n<100?'and ':'')+under(n));let t=out.join(', ').replace(', and',' and')||'zero';t+=' naira'+(kobo?' and '+under(kobo)+' kobo':'')+' only';return t[0].toUpperCase()+t.slice(1)}
+function receipt(r){const {doc,W,H,T,fitText,pic}=kit(),half=H/2,L=16,R=W-L,amt=v=>'NGN '+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const copy=(o,name)=>{doc.setFillColor(...GREEN);doc.rect(0,o,W,2.4,'F');doc.setFillColor(...AMBER);doc.rect(0,o+2.4,W,.9,'F');pic('eco',L,o+7.5,33);pic('hold',R-22,o+6.5,22);
+    T('Payment receipt',L+44,o+18,{f:1,s:24,c:DEEP});T(name,L+44,o+24,{s:8.5,c:MUTE});
+    let y=o+37;T('Receipt number',L,y,{s:8,c:MUTE});T(fitText(r.no,80,11.5,1),L,y+5,{b:1,s:11.5});T('Date paid',L+92,y,{s:8,c:MUTE});T(r.date,L+92,y+5,{b:1,s:11.5});
+    y+=13;T('Received from',L,y,{s:8,c:MUTE});T(fitText(r.from,W-2*L,13,1),L,y+5.6,{b:1,s:13});
+    y+=11;doc.setFillColor(236,246,239);doc.rect(L,y,W-2*L,17,'F');doc.setFillColor(...AMBER);doc.rect(L,y,1.6,17,'F');T(amt(r.amount),L+6,y+7.4,{b:1,s:16,c:DEEP});doc.setFont('helvetica','normal');let s=9.5;const w=safe(words(r.amount));for(;s>6.5;s-=.25){doc.setFontSize(s);if(doc.getTextWidth(w)<=W-2*L-10)break}T(w,L+6,y+13.6,{s});
+    y+=24;const F=[['For',r.kind+', plot '+r.plot],['Paid by',r.method||'Not stated'],...(r.road?[['Road',r.road]]:[]),...(r.note?[['Note',r.note]]:[])];F.forEach((f,i)=>{T(f[0],L,y+i*5.4,{s:9,c:MUTE});T(fitText(f[1],72,9),L+18,y+i*5.4,{s:9})});
+    if(r.price!=null)[['Agreed price',r.price],['Paid to date',r.paid||0],['Balance',r.balance||0]].forEach((f,i)=>{T(f[0],L+100,y+i*5.4,{s:9,c:MUTE,b:i===2});T(amt(f[1]),R,y+i*5.4,{s:9,b:i===2,opt:{align:'right'}})});
+    const g=o+half-23;doc.setDrawColor(...INK);doc.setLineWidth(.25);doc.line(L,g,L+66,g);T('Received by, for '+CO.name,L,g+4,{s:8,c:MUTE});doc.line(R-60,g,R,g);T('Customer signature',R-60,g+4,{s:8,c:MUTE});
+    T('Not a title document. Paid to date and balance are as at '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+(r.by?', printed by '+r.by:'')+'.',L,g+9.6,{s:7,c:MUTE});T(CO.at+'   '+CO.tel+'   '+CO.mail,L,g+13.4,{s:6.6,c:DEEP})};
+  copy(0,'Customer copy');copy(half,'Office copy');doc.setDrawColor(...MUTE);doc.setLineWidth(.2);doc.setLineDashPattern([2,1.6],0);doc.line(6,half-1.2,W-6,half-1.2);doc.setLineDashPattern([],0);return doc}
+return {build,tables,receipt,words,art}})();
