@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css"></head><body>
 <header><h1>ARFA estate</h1><p id="sub"></p>
-<nav id="nav" hidden><button data-p="map">Map</button><button data-p="approvals" id="navReq">Approvals<span class="badge" id="nReq" hidden></span></button><button data-p="people" id="navPeople">People</button></nav>
+<nav id="nav" hidden><button data-p="map">Map</button><button data-p="sales">Sales</button><button data-p="approvals" id="navReq">Approvals<span class="badge" id="nReq" hidden></span></button><button data-p="people" id="navPeople">People</button></nav>
 <div class="who" id="whoBox" hidden><span id="meName"></span><button id="bPw" type="button">Change password</button><button id="bOut" type="button">Sign out</button></div></header>
 <div class="gate" id="gate"><p class="note">Loading…</p></div>
 <div id="main" hidden style="display:contents">
@@ -38,6 +38,7 @@
   <div class="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zfit" type="button" aria-label="Show whole layout" style="font-size:13px">All</button></div>
   <div class="legend" id="legend"></div><div class="tip" id="tip" hidden></div></div>
 </div>
+<div class="page wide" id="pSales" hidden></div>
 <div class="page" id="pApprovals" hidden></div>
 <div class="page" id="pPeople" hidden></div>
 </div>

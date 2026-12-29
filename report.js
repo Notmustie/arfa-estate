@@ -4,7 +4,7 @@ const INK=[19,36,46],MUTE=[95,108,118],LINE=[205,210,214],ROAD=[236,216,174],HL=
 const safe=s=>String(s==null?'':s).replace(/→/g,'to').replace(/[\u2010\u2011]/g,'-').replace(/\u20a6/g,'NGN ').replace(/[^\x20-\x7e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\n]/g,'?');
 const num=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const area=p=>p.ap?num(p.ap)+' m²':'Not labelled';
-function build({plots,rec,status,base,road,filters}){
+function kit(){
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,H=297,M=14;
   const when=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   const T=(t,x,y,o={})=>{doc.setFont('helvetica',o.b?'bold':o.i?'italic':'normal');doc.setFontSize(o.s||9.5);doc.setTextColor(...(o.c||INK));t=safe(t);const z=o.s||9.5;
@@ -13,6 +13,10 @@ function build({plots,rec,status,base,road,filters}){
     doc.text(t,x,y,o.opt)};
   const fitText=(t,w,s,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(s);t=safe(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+'...')>w)t=t.slice(0,-1);return t+'...'};
   const head=t=>{T('ARFA Eco Layout',M,15,{b:1,s:10,c:MUTE});T(t,W-M,15,{s:9,c:MUTE,opt:{align:'right'}});doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.line(M,18,W-M,18)};
+  const foot=(by,left)=>{const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.line(M,H-16,W-M,H-16);T(left,M,H-11.5,{s:7.5,c:MUTE});T(when+(by?'   Printed by '+by:'')+'   Page '+i+' of '+n,W-M,H-11.5,{s:7.5,c:MUTE,opt:{align:'right'}})}};
+  return {doc,W,H,M,T,fitText,head,foot}}
+function build({plots,rec,status,base,road,filters}){
+  const {doc,W,H,M,T,fitText,head,foot}=kit();
   const ringPath=(rs,X,Y,mode)=>{for(const r of rs){doc.moveTo(X(r[0][0]),Y(r[0][1]));for(let i=1;i<r.length;i++)doc.lineTo(X(r[i][0]),Y(r[i][1]));doc.close()}mode==='F'?doc.fillEvenOdd():mode==='S'?doc.stroke():doc.fillStrokeEvenOdd()};
   function clipBox(x,y,w,h,fn){doc.saveGraphicsState();doc.rect(x,y,w,h,null);doc.clip();doc.discardPath();fn();doc.restoreGraphicsState();doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.rect(x,y,w,h,'S')}
   const touches=(b,v)=>!(b[2]<v[0]||b[0]>v[2]||b[3]<v[1]||b[1]>v[3]);
@@ -41,7 +45,7 @@ function build({plots,rec,status,base,road,filters}){
     let y=39;const lx=M,vx=M+25,cw=54;for(const [k,v] of facts){doc.setFont('helvetica','normal');doc.setFontSize(9.5);const L=doc.splitTextToSize(safe(v),cw).slice(0,k==='Beacons'?4:3);T(k,lx,y,{c:MUTE});T(L.join('\n'),vx,y,{b:k==='Area'||k==='Status'});y+=4.3*L.length+1.9}
     sketch(p,W-M-96,35,96,84);let y2=Math.max(y+2,124);
     T('Owner record',M,y2,{b:1,s:11});y2+=6;const own=(r.rows||[]).filter(f=>f[1]);
-    for(const [k,v] of own){doc.setFont('helvetica','normal');doc.setFontSize(9.5);const L=doc.splitTextToSize(safe(v),W-2*M-32).slice(0,5);T(k,M,y2,{c:MUTE});T(L.join('\n'),M+32,y2);y2+=4.3*L.length+1.7}
+    for(const [k,v] of own){doc.setFont('helvetica','normal');doc.setFontSize(9.5);const L=doc.splitTextToSize(safe(v),W-2*M-32).slice(0,8);T(k,M,y2,{c:MUTE});T(L.join('\n'),M+32,y2);y2+=4.3*L.length+1.7}
     y2+=4;T('Dimensions',M,y2,{b:1,s:11});const top=y2;y2+=6;const tx=M,cw2=82,rows=p.d,cols=[0,38,62];
     const th=yy=>{T('Side (beacons)',tx,yy,{s:8,c:MUTE});T('Length',tx+54,yy,{s:8,c:MUTE,opt:{align:'right'}});T('Bearing',tx+cw2,yy,{s:8,c:MUTE,opt:{align:'right'}});doc.setDrawColor(...LINE);doc.line(tx,yy+1.5,tx+cw2,yy+1.5)};th(y2);let yy=y2+6;
     const mapY=top+3,mapH=Math.min(92,H-26-mapY);T('Location',W-M-90,top,{b:1,s:11});locate(p,W-M-90,mapY,90,mapH,all);
@@ -55,6 +59,21 @@ function build({plots,rec,status,base,road,filters}){
       T(fitText(p.k||('Plot '+p.n),32,9,1),C[0][0],y,{b:1,s:9});T(p.pid,C[1][0],y,{s:9});T(fitText(p._road||'None',52,9),C[2][0],y,{s:9});T(p.ap?num(p.ap):'-',C[3][0]+11,y,{s:9,opt:{align:'right'}});T(fitText(status(p),20,9),C[4][0],y,{s:9});T(fitText(r.owner||'-',30,9),C[5][0],y,{s:9});y+=5.2}
     doc.addPage()}
   plots.forEach((p,i)=>{if(i)doc.addPage();plotPage(p,plots._all)});
-  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.line(M,H-16,W-M,H-16);T('Areas, lengths and bearings are as labelled on the survey drawing. Not a title document.',M,H-11.5,{s:7.5,c:MUTE});T(when+(plots._by?'   Printed by '+plots._by:'')+'   Page '+i+' of '+n,W-M,H-11.5,{s:7.5,c:MUTE,opt:{align:'right'}})}
+  foot(plots._by,'Areas, lengths and bearings are as labelled on the survey drawing. Not a title document.');
   return doc}
-return {build}})();
+// lists and owner reports: facts, then tables that run over as many pages as they need. Column widths are in mm and add up to 182.
+function tables({title,kicker,sub,note,facts=[],sections,by}){const {doc,W,H,M,T,fitText,head,foot}=kit(),top=kicker||title;head(top);T(fitText(title,W-2*M,22,1),M,30,{b:1,s:22});let y=38;
+  const wrap=(t,w,o={})=>{doc.setFont('helvetica','normal');doc.setFontSize(o.s||9.5);const L=doc.splitTextToSize(safe(t),w);return L};
+  if(sub){const L=wrap(sub,W-2*M);T(L.join('\n'),M,y);y+=4.3*L.length+2}
+  for(const [k,v] of facts){const L=wrap(v,W-2*M-36).slice(0,4);T(k,M,y,{c:MUTE});T(L.join('\n'),M+36,y);y+=4.3*L.length+1.7}
+  if(note){T(note,M,y,{s:8.5,c:MUTE});y+=5}
+  const page=()=>{doc.addPage();head(top+(kicker?': '+title:'')+', continued');y=27};
+  for(const s of sections){if(s.head){if(y>H-45)page();y+=4;T(s.head,M,y,{b:1,s:11});y+=7}else y+=2;
+    if(!s.rows.length){T(s.empty||'None.',M,y);y+=6;continue}
+    const x=[];s.cols.reduce((a,c,i)=>(x[i]=a,a+c[1]),M);
+    const line=(r,o,fit)=>s.cols.forEach((c,i)=>{const t=fit?fitText(r[i]??'',c[1]-2,o.s,o.b||(!i&&fit===1)):r[i]??'';T(t,c[2]?x[i]+c[1]-(s.cols[i+1]&&!s.cols[i+1][2]?4:0):x[i],y,{...o,b:o.b||(!i&&fit===1),opt:c[2]?{align:'right'}:undefined})});
+    const th=()=>{line(s.cols.map(c=>c[0]),{s:8,c:MUTE});doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.line(M,y+1.6,W-M,y+1.6);y+=6.2};th();
+    for(const r of s.rows){if(y>H-22){page();th()}line(r,{s:8.5},1);y+=5.1}
+    if(s.total){if(y>H-22){page();th()}doc.line(M,y-3.4,W-M,y-3.4);y+=.6;line(s.total,{s:8.5,b:1},2);y+=6}}
+  foot(by,'From the ARFA estate records on the date shown. Not a receipt or a title document.');return doc}
+return {build,tables}})();
