@@ -7,8 +7,8 @@ const art={};
 const safe=s=>String(s==null?'':s).replace(/→/g,'to').replace(/[\u2010\u2011]/g,'-').replace(/\u20a6/g,'NGN ').replace(/[^\x20-\x7e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\n]/g,'?');
 const num=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const area=p=>p.ap?num(p.ap)+' m²':'Not labelled';
-function kit(wide){
-  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:wide?'landscape':'portrait',compress:true}),W=wide?297:210,H=wide?210:297,M=14;
+function kit(){
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),W=210,H=297,M=14;
   if(art.font){doc.addFileToVFS('cert.ttf',art.font);doc.addFont('cert.ttf','Cert','normal')}
   const when=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   const pic=(k,x,y,w)=>{if(art[k])doc.addImage(art[k].src,'PNG',x,y,w,w*art[k].h/art[k].w,k,'FAST')};
@@ -21,12 +21,12 @@ function kit(wide){
   const foot=(by,left)=>{const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...GREEN);doc.setLineWidth(.4);doc.line(M,H-16,W-M,H-16);T(left,M,H-11.5,{s:7.5,c:MUTE});T(CO.at+'   '+CO.tel,M,H-7.6,{s:6.8,c:DEEP});T(when+(by?'   Printed by '+by:'')+'   Page '+i+' of '+n,W-M,H-11.5,{s:7.5,c:MUTE,opt:{align:'right'}})}};
   return {doc,W,H,M,T,fitText,head,foot,pic}}
 function build({plots,rec,status,base,road,filters,certs}){
-  const {doc,W,H,M,T,fitText,head,foot,pic}=kit(!!certs);
+  const {doc,W,H,M,T,fitText,head,foot,pic}=kit();
   const ringPath=(rs,X,Y,mode)=>{for(const r of rs){doc.moveTo(X(r[0][0]),Y(r[0][1]));for(let i=1;i<r.length;i++)doc.lineTo(X(r[i][0]),Y(r[i][1]));doc.close()}mode==='F'?doc.fillEvenOdd():mode==='S'?doc.stroke():doc.fillStrokeEvenOdd()};
   function clipBox(x,y,w,h,fn){doc.saveGraphicsState();doc.rect(x,y,w,h,null);doc.clip();doc.discardPath();fn();doc.restoreGraphicsState();doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.rect(x,y,w,h,'S')}
   const touches=(b,v)=>!(b[2]<v[0]||b[0]>v[2]||b[3]<v[1]||b[1]>v[3]);
   const box=rs=>{let b=[1e9,1e9,-1e9,-1e9];for(const r of rs)for(const [x,y] of r)b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)];return b};
-  function sketch(p,x,y,w,h){const b=p._bb,s=Math.min((w-34)/(b[2]-b[0]),(h-26)/(b[3]-b[1])),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,X=v=>x+w/2+(v-cx)*s,Y=v=>y+h/2-(v-cy)*s,r=p.g[0],mid=p._c;
+  function sketch(p,x,y,w,h){const b=p._bb,s=Math.min((w-Math.min(34,w*.36))/(b[2]-b[0]),(h-Math.min(26,h*.32))/(b[3]-b[1])),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,X=v=>x+w/2+(v-cx)*s,Y=v=>y+h/2-(v-cy)*s,r=p.g[0],mid=p._c;
     clipBox(x,y,w,h,()=>{doc.setFillColor(251,251,242);doc.setDrawColor(...INK);doc.setLineWidth(.5);ringPath([r],X,Y);
       const many=p.d.length>14;
       p.d.forEach((d,i)=>{const a=r[i],c=r[(i+1)%r.length];if(!a||!c)return;let ax=X(a[0]),ay=Y(a[1]),bx=X(c[0]),by=Y(c[1]),L=Math.hypot(bx-ax,by-ay);if(L<9||d[2]==null)return;
@@ -51,46 +51,39 @@ function build({plots,rec,status,base,road,filters,certs}){
     sketch(p,W-M-96,35,96,84);let y2=Math.max(y+2,124);
     T('Owner record',M,y2,{b:1,s:11});y2+=6;const own=(r.rows||[]).filter(f=>f[1]);
     for(const [k,v] of own){doc.setFont('helvetica','normal');doc.setFontSize(9.5);const L=doc.splitTextToSize(safe(v),W-2*M-32).slice(0,8);T(k,M,y2,{c:MUTE});T(L.join('\n'),M+32,y2);y2+=4.3*L.length+1.7}
-    y2+=4;T('Dimensions',M,y2,{b:1,s:11});const top=y2;y2+=6;const tx=M,cw2=82,rows=p.d,cols=[0,38,62];
-    const th=yy=>{T('Side (beacons)',tx,yy,{s:8,c:MUTE});T('Length',tx+54,yy,{s:8,c:MUTE,opt:{align:'right'}});T('Bearing',tx+cw2,yy,{s:8,c:MUTE,opt:{align:'right'}});doc.setDrawColor(...LINE);doc.line(tx,yy+1.5,tx+cw2,yy+1.5)};th(y2);let yy=y2+6;
-    const mapY=top+3,mapH=Math.min(92,H-26-mapY);T('Location',W-M-90,top,{b:1,s:11});locate(p,W-M-90,mapY,90,mapH,all);
-    rows.forEach(d=>{if(yy>H-26){doc.addPage();head('Plot report: '+(p.k||p.pid)+', dimensions continued');th(27);yy=33}
-      T((d[0]||'no number')+' to '+(d[1]||'no number'),tx,yy,{s:9});T(d[2]!=null?d[2]+' m':'not labelled ('+d[4]+')',tx+54,yy,{s:d[2]!=null?9:7.5,c:d[2]!=null?INK:MUTE,opt:{align:'right'}});T(d[3]||'',tx+cw2,yy,{s:9,opt:{align:'right'}});yy+=5.2})}
-  // ---------- certificate: one signed page, then the plot's measurements ----------
+    y2+=4;T('Dimensions',M,y2,{b:1,s:11});const top=y2;const gaps=sides(p,M,y2+6,82,H-(gaps0(p)?25:20)-(y2+6),1,LINE);if(gaps)T('Lengths in brackets are measured from the map.',M,H-19.5,{s:7.5,c:MUTE});
+    const mapY=top+3,mapH=Math.min(92,H-22-mapY);T('Location',W-M-90,top,{b:1,s:11});locate(p,W-M-90,mapY,90,mapH,all)}
+  const gaps0=p=>p.d.some(d=>d[2]==null);
+  // the sides of a plot in c columns, in print small enough to stay inside the box
+  function sides(p,x,y,w,h,c,col){const n=p.d.length,per=Math.ceil(n/c),rh=Math.min(5.2,(h-3)/per),s=Math.min(9,rh*1.95),gap=8,cw=(w-gap*(c-1))/c;
+    for(let k=0;k<c;k++){const x0=x+k*(cw+gap),b=x0+cw*.64;T('Side (beacons)',x0,y,{s:Math.min(8,s),c:MUTE});T('Length',b,y,{s:Math.min(8,s),c:MUTE,opt:{align:'right'}});T('Bearing',x0+cw,y,{s:Math.min(8,s),c:MUTE,opt:{align:'right'}});doc.setDrawColor(...col);doc.setLineWidth(.3);doc.line(x0,y+1.5,x0+cw,y+1.5);
+      p.d.slice(k*per,k*per+per).forEach((d,i)=>{const yy=y+1.5+rh*(i+.85),ok=d[2]!=null;T((d[0]||'none')+' to '+(d[1]||'none'),x0,yy,{s});T(ok?d[2]+' m':'('+d[4]+' m)',b,yy,{s,c:ok?INK:MUTE,opt:{align:'right'}});T(d[3]||'',x0+cw,yy,{s,opt:{align:'right'}})})}
+    return p.d.some(d=>d[2]==null)}
+  // ---------- certificate: one A4 page for each plot ----------
   const curve=(col,pts)=>{doc.setFillColor(...col);doc.moveTo(...pts[0]);for(const q of pts.slice(1))q.length===6?doc.curveTo(...q):doc.lineTo(...q);doc.close();doc.fill()};
   function rosette(cx,cy,R){doc.setDrawColor(226,240,229);doc.setLineWidth(.12);for(let k=0;k<12;k++)for(const [n,lo,hi] of [[9,.62,1],[7,.3,.6]]){let first=1;for(let i=0;i<=200;i++){const t=i/200*2*Math.PI,q=R*(lo+(hi-lo)*(.5+.5*Math.cos(n*t+k*Math.PI/6))),x=cx+q*Math.cos(t),y=cy+q*Math.sin(t);first?doc.moveTo(x,y):doc.lineTo(x,y);first=0}doc.stroke()}}
-  function band(){const y=H-19;doc.setFillColor(...AMBER);doc.rect(0,y,W,19,'F');curve(GREEN,[[0,y-4],[88,y-4],[78,y+4,72,H-6,66,H],[0,H]]);
-    T(CO.name.toUpperCase(),14,y+6.5,{b:1,s:9.5,c:[255,255,255]});T(CO.rc,14,y+12,{s:8.5,c:[255,255,255]});
-    T(CO.at,W-14,y+7,{b:1,s:8.5,c:DEEP,opt:{align:'right'}});T(CO.tel+'     '+CO.mail,W-14,y+12.6,{b:1,s:8.5,c:DEEP,opt:{align:'right'}})}
-  function certPage(p,c){
-    rosette(98,103,62);
-    curve(AMBER,[[W-118,0],[W-70,3,W-22,22,W,74],[W,0]]);curve(LIME,[[W-104,0],[W-60,3,W-19,19,W,62],[W,0]]);curve(GREEN,[[W-62,0],[W-36,3,W-10,14,W,36],[W,0]]);
-    pic('eco',18,9,46);pic('hold',W-52,7,34);
-    const L=18,TW=158;T(c.title,L,51,{f:1,s:33,c:DEEP});
-    T('This is to certify that',L,62,{s:11.5,c:MUTE});
-    let s=27,N;const names=safe(c.names);do{doc.setFont(art.font?'Cert':'helvetica','normal');doc.setFontSize(s);N=doc.splitTextToSize(names,TW);s-=1}while((N.length>2||(N.length>1&&s>21))&&s>11);s+=1;N=N.slice(0,4);
-    let y=62+s*.42;for(const l of N){T(l,L,y,{f:1,s,c:INK});y+=s*.41}y-=s*.41;
-    doc.setDrawColor(...AMBER);doc.setLineWidth(.9);doc.line(L,y+4,L+38,y+4);y+=12;
-    const say=(c.full?(c.joint?'are the recorded joint owners of ':'is the recorded owner of '):(c.joint?'are the recorded joint allottees of ':'is the recorded allottee of '))+(p.k?'plot '+p.k:'plot '+p.n+' ('+p.pid+')')+' in the ARFA Eco Neighbourhood layout, Dankande, Kaduna, as described below and shown on the plan beside this text.';
-    doc.setFont('helvetica','normal');doc.setFontSize(11.5);const B=doc.splitTextToSize(safe(say),TW);T(B.join('\n'),L,y,{s:11.5});y+=B.length*4.7+6;
-    const F=[['Plot address',p.k||'Plot '+p.n],['Plot ID',p.pid],['Area',area(p)],['Block',p.b||'Not assigned'],['Road',p._road||'None recorded'],...(c.since||p.lu||p.density?[c.since?['Owner since',c.since]:p.lu?['Land use',p.lu]:['Density',p.density]]:[])],cx=[L,L+44,L+116],cw=[42,69,42];
-    F.forEach((f,i)=>{const k=i%3,yy=y+(i>2?14:0);T(f[0],cx[k],yy,{s:8.5,c:MUTE});T(fitText(f[1],cw[k],12,1),cx[k],yy+5.4,{b:1,s:12})});y+=27;
-    if(!c.full){T('This certificate records an allocation. It does not confirm that the plot has been paid for in full.',L,y,{s:9,c:[176,32,32]})}
-    const sy=164;doc.setDrawColor(...INK);doc.setLineWidth(.25);for(const [x,t,u] of [[L,'Authorised signatory',CO.name],[L+82,'Second signatory',CO.name]]){doc.line(x,sy,x+72,sy);T(t,x,sy+4.6,{b:1,s:9});T(u,x,sy+8.6,{s:8,c:MUTE});T('Name and date:',x,sy+13.2,{s:8,c:MUTE})}
-    // plan of the plot, and a place for the stamp
-    const px=190,pw=W-px-18;doc.setFillColor(255,255,255);doc.rect(px,58,pw,72,'F');sketch(p,px,58,pw,72);T('Lengths and bearings are as labelled on the survey drawing.',px,134,{s:7.2,c:MUTE});
-    T('Certificate number',px,143,{s:8.5,c:MUTE});T(c.no,px,148.6,{b:1,s:11.5});T('Date of issue',px,157,{s:8.5,c:MUTE});T(c.date,px,162.6,{b:1,s:11.5});
-    doc.setDrawColor(...GREEN);doc.setLineWidth(.3);doc.setLineDashPattern([1.2,1.2],0);doc.circle(W-36,158,17,'S');doc.setLineDashPattern([],0);T('Company stamp',W-36,159,{s:8,c:MUTE,opt:{align:'center'}});
-    T('Valid only when signed and stamped. Issued from the estate records; it does not replace a Certificate of Occupancy from Kaduna State.',L,H-25.2,{s:7.6,c:MUTE});band()}
-  function schedule(p,c,all){doc.addPage();const top=t=>{head('Schedule to certificate '+c.no);T(t,M,30,{f:1,s:20,c:DEEP})};top('Measurements of '+(p.k||'plot '+p.n));
-    const mx=150,mw=W-M-mx;T('Location in the layout',mx,30,{b:1,s:11});locate(p,mx,34,mw,H-34-24,all);
-    let y=39;for(const [k,v] of [['Name',c.names],['Plot ID',p.pid],['Area',area(p)],['Also adjoins',p.rd.map(road).filter(t=>t!==p._road).join(', ')],['Beacons',p.bc||'None recorded']]){if(!v)continue;doc.setFont('helvetica','normal');doc.setFontSize(9.5);const L=doc.splitTextToSize(safe(v),mx-M-34).slice(0,4);T(k,M,y,{c:MUTE});T(L.length>1?L.join('\n'):L[0],M+26,y);y+=4.3*L.length+1.8}
-    y+=5;const th=()=>{T('Side (beacons)',M,y,{s:8,c:MUTE});T('Length',M+74,y,{s:8,c:MUTE,opt:{align:'right'}});T('Bearing',M+112,y,{s:8,c:MUTE,opt:{align:'right'}});doc.setDrawColor(...GREEN);doc.setLineWidth(.3);doc.line(M,y+1.6,M+112,y+1.6);y+=6.4};th();
-    for(const d of p.d){if(y>H-24){doc.addPage();top('Measurements, continued');y=40;th()}T((d[0]||'no number')+' to '+(d[1]||'no number'),M,y,{s:9.5});T(d[2]!=null?d[2]+' m':'not labelled ('+d[4]+')',M+74,y,{s:9.5,c:d[2]!=null?INK:MUTE,opt:{align:'right'}});T(d[3]||'',M+112,y,{s:9.5,opt:{align:'right'}});y+=5.6}
-    }
-  if(certs){const at=[];plots.forEach((p,i)=>{if(i)doc.addPage();at.push(doc.getNumberOfPages());certPage(p,certs[p.pid]);schedule(p,certs[p.pid],plots._all)});
-    for(let i=1;i<=doc.getNumberOfPages();i++)if(!at.includes(i)){doc.setPage(i);doc.setDrawColor(...GREEN);doc.setLineWidth(.4);doc.line(M,H-16,W-M,H-16);T('Part of the certificate on the page before. Areas, lengths and bearings are as labelled on the survey drawing.',M,H-11.5,{s:7.5,c:MUTE});T(CO.at+'   '+CO.tel,M,H-7.6,{s:6.8,c:DEEP})}
-    return doc}
+  function band(){const y=H-18;doc.setFillColor(...AMBER);doc.rect(0,y,W,18,'F');curve(GREEN,[[0,y-3],[78,y-3],[70,y+4,65,H-6,60,H],[0,H]]);const w=[255,255,255];
+    T(CO.name,14,y+6.5,{b:1,s:9,c:w});T(CO.rc,14,y+11.5,{s:8,c:w});T(CO.at,W-10,y+5.2,{b:1,s:7,c:DEEP,opt:{align:'right'}});T(CO.tel,W-10,y+9.8,{b:1,s:7.6,c:DEEP,opt:{align:'right'}});T(CO.mail,W-10,y+14.4,{b:1,s:7.6,c:DEEP,opt:{align:'right'}})}
+  function certPage(p,c,all){const L=16,R=W-L,TW=R-L;rosette(W/2,108,64);
+    curve(AMBER,[[W-98,0],[W-58,3,W-19,19,W,62],[W,0]]);curve(LIME,[[W-86,0],[W-50,3,W-16,16,W,52],[W,0]]);curve(GREEN,[[W-52,0],[W-30,3,W-9,12,W,30],[W,0]]);
+    pic('eco',L,9,42);pic('hold',W-45,6.5,30);
+    T(c.title,L,51,{f:1,s:33,c:DEEP});T('This is to certify that',L,60,{s:11,c:MUTE});
+    let s=26,N;const names=safe(c.names);do{doc.setFont(art.font?'Cert':'helvetica','normal');doc.setFontSize(s);N=doc.splitTextToSize(names,TW);s-=1}while((N.length>2||(N.length>1&&s>20))&&s>11);s+=1;N=N.slice(0,4);
+    let y=60+s*.42;for(const l of N){T(l,L,y,{f:1,s,c:INK});y+=s*.41}y-=s*.41;doc.setDrawColor(...AMBER);doc.setLineWidth(.9);doc.line(L,y+3.6,L+36,y+3.6);y+=10.5;
+    const say=(c.full?(c.joint?'are the recorded joint owners of ':'is the recorded owner of '):(c.joint?'are the recorded joint allottees of ':'is the recorded allottee of '))+(p.k?'plot '+p.k:'plot '+p.n+' ('+p.pid+')')+' in the ARFA Eco Neighbourhood layout, Dankande, Kaduna, as described and shown on this page.';
+    doc.setFont('helvetica','normal');doc.setFontSize(11);const B=doc.splitTextToSize(safe(say),TW);T(B.join('\n'),L,y,{s:11});y+=B.length*4.5+3.5;
+    const more=c.since?['Owner since',c.since]:p.lu?['Land use',p.lu]:p.density?['Density',p.density]:null,F=[['Plot address',p.k||'Plot '+p.n],['Plot ID',p.pid],['Area',area(p)],['Block',p.b||'Not assigned'],['Road',p._road||'None recorded'],more,['Certificate number',c.no],['Date of issue',c.date]],cx=[L,L+50,L+126],cw=[48,74,TW-126];
+    F.forEach((f,i)=>{if(!f)return;const k=i%3,yy=y+Math.floor(i/3)*11.4;T(f[0],cx[k],yy,{s:8,c:MUTE});let z=11;doc.setFont('helvetica','bold');for(;z>8;z-=.5){doc.setFontSize(z);if(doc.getTextWidth(safe(f[1]))<=cw[k])break}T(fitText(f[1],cw[k],z,1),cx[k],yy+4.7,{b:1,s:z})});y+=36.5;
+    if(!c.full){T('This certificate records an allocation. It does not confirm that the plot has been paid for in full.',L,y-2,{s:8.6,c:[176,32,32]});y+=5}
+    // two drawings side by side, then the measurements. The drawings give up height when there are many sides.
+    const sign=H-46,n=p.d.length,cols=n>18?3:2,per=Math.ceil(n/cols),th=3+per*Math.min(4.8,34/per),gap=6,pw=(TW-gap)/2,ph=Math.min(84,sign-18-th-9.5-y),x2=L+pw+gap;
+    T('Plan of the plot',L,y,{b:1,s:9.5,c:DEEP});T('Location in the layout',x2,y,{b:1,s:9.5,c:DEEP});doc.setFillColor(255,255,255);doc.rect(L,y+2.5,pw,ph,'F');doc.rect(x2,y+2.5,pw,ph,'F');sketch(p,L,y+2.5,pw,ph);locate(p,x2,y+2.5,pw,ph,all);y+=ph+9.5;
+    const gaps=sides(p,L,y,TW,th,n>18?3:2,GREEN);
+    doc.setDrawColor(...INK);doc.setLineWidth(.25);for(const [x,t] of [[L,'Authorised signatory'],[L+70,'Second signatory']]){doc.line(x,sign,x+62,sign);T(t,x,sign+4.2,{b:1,s:8.6});T(CO.name,x,sign+7.9,{s:7.6,c:MUTE});T('Name and date:',x,sign+12,{s:7.6,c:MUTE})}
+    doc.setDrawColor(...GREEN);doc.setLineWidth(.3);doc.setLineDashPattern([1.2,1.2],0);doc.circle(R-16,sign-1,15.5,'S');doc.setLineDashPattern([],0);T('Company stamp',R-16,sign,{s:7.6,c:MUTE,opt:{align:'center'}});
+    T('Valid only when signed and stamped. Issued from the estate records; it does not replace a Certificate of Occupancy from Kaduna State.',L,H-27.6,{s:7.2,c:MUTE});
+    T('Areas, lengths and bearings are as labelled on the survey drawing.'+(gaps?' Lengths in brackets are measured from the map.':''),L,H-24.3,{s:7.2,c:MUTE});band()}
+  if(certs){plots.forEach((p,i)=>{if(i)doc.addPage();certPage(p,certs[p.pid],plots._all)});return doc}
   if(plots.length>1){head('Plot report');T(plots.length+' plots',M,30,{b:1,s:22,c:DEEP});const lab=plots.filter(p=>p.ap),sum=lab.reduce((a,p)=>a+p.ap,0);
     T('Total labelled area: '+num(sum)+' m²'+(lab.length<plots.length?' ('+(plots.length-lab.length)+' with no labelled area left out)':''),M,38);let y=44;if(filters){const L=doc.splitTextToSize(safe('Search: '+filters),W-2*M).slice(0,3);T(L.join('\n'),M,y,{c:MUTE,s:9});y+=4.2*L.length+3}
     const C=[[M,'Address',32],[M+34,'Plot ID',20],[M+56,'Road',58],[M+116,'Area',0],[M+130,'Status',20],[M+152,'Owner',30]];

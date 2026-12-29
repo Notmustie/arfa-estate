@@ -14,7 +14,8 @@ window.ArfaApi = function (cfg) {
       if (!who.includes('@')) { email = await ok(sb.rpc('login_email', { p_username: who, p_password: password })); if (!email) throw new Error('Invalid login credentials'); }
       const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; },
     signUp: async (full_name, username, email, password) => { const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name, username: username.toLowerCase() } } }); if (error) throw error; return !!data.session; },
-    signOut: () => sb.auth.signOut(),
+    signOut: async () => { try { await sb.rpc('note_visit', { p_what: 'Signed out' }) } catch (_) {} return sb.auth.signOut(); },
+    visit: () => ok(sb.rpc('note_visit', { p_what: 'Opened the app' })),
     changePassword: async password => { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; },
     me: async id => (await ok(sb.from('profiles').select('id,full_name,role,active').eq('id', id)))[0],
     lists: async () => { const [blocks, roads, groups, bands] = await Promise.all([
@@ -43,8 +44,13 @@ window.ArfaApi = function (cfg) {
     ask: async (plot_id, changes, reason) => ok(sb.from('change_requests').insert({ plot_id, changes, reason })),
     decide: (id, approve, note) => ok(sb.rpc('decide_request', { request_id: id, approve, note: note || null })),
     history: id => ok(sb.from('change_log').select('at,who,before,after').eq('table_name', 'plots').eq('record', id).order('at', { ascending: false }).limit(20)),
-    people: () => ok(sb.from('profiles').select('id,full_name,username,email,role,active,created_at').order('created_at')),
+    people: async () => { const [L, seen] = await Promise.all([ok(sb.from('profiles').select('id,full_name,username,email,role,active,created_at,removed_at').order('created_at')), ok(sb.from('last_seen').select('who,at'))]);
+      const at = Object.fromEntries(seen.map(s => [s.who, s.at])); return L.map(p => ({ ...p, seen: at[p.id] })); },
+    removePerson: id => ok(sb.rpc('remove_person', { p_id: id })),
+    activity: ({ who, area, from, to, start, size }) => { let q = sb.from('activity').select('id,at,who,area,table_name,record,action,before,after');
+      if (who) q = q.or(`who.eq.${who},and(table_name.eq.profiles,record.eq.${who})`); if (area) q = q.eq('area', area); if (from) q = q.gte('at', from); if (to) q = q.lt('at', to);
+      return ok(q.order('at', { ascending: false }).order('id', { ascending: false }).range(start, start + size - 1)); },
     setPerson: async (id, patch) => { const r = await ok(sb.from('profiles').update(patch).eq('id', id).select('id')); if (!r.length) throw new Error('Only an admin can change accounts'); },
-    logReport: ids => ok(sb.from('report_log').insert(ids.map(plot_id => ({ plot_id })))),
+    logReport: (ids, kind = 'Report') => ok(sb.from('report_log').insert(ids.map(plot_id => ({ plot_id, kind })))),
   };
 };
