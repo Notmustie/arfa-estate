@@ -1,0 +1,21 @@
+ARFA estate app: how to set it up
+
+Database (files in ARFA_supabase.zip)
+1. Create a project at supabase.com. Keep the database password somewhere safe.
+2. Open the SQL Editor. Paste and run step_1, step_2, step_3, step_4 and step_5, one at a time.
+   Each one ends with a line that says Finished.
+3. Authentication, Sign In / Providers, Email: turn off "Confirm email" and save.
+   Supabase's own email service only reaches members of your Supabase team, so staff
+   would never get the message. New accounts still wait for an admin in the app.
+4. Authentication, Users, Add user: add yourself with your email and a password.
+5. Put your name and email in step_6_make_me_admin.sql and run it. Then run step_7, step_8 and step_9.
+
+App (this folder)
+6. Copy the Project URL and the publishable key from the project's Connect window into config.js.
+   Never use the secret or service_role key.
+7. Put this whole folder on a web host, such as GitHub Pages, and open its address.
+   It will not work by double-clicking index.html on your computer.
+8. Sign in. Staff choose "Ask for an account", then you switch them on under People.
+
+This folder holds no owner names, phone numbers or payments. Those stay in the database
+and load only after someone signs in with an account that is switched on.

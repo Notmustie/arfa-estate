@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>ARFA estate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><h1>ARFA estate</h1><p id="sub"></p>
+<nav id="nav" hidden><button data-p="map">Map</button><button data-p="approvals" id="navReq">Approvals<span class="badge" id="nReq" hidden></span></button><button data-p="people" id="navPeople">People</button></nav>
+<div class="who" id="whoBox" hidden><span id="meName"></span><button id="bPw" type="button">Change password</button><button id="bOut" type="button">Sign out</button></div></header>
+<div class="gate" id="gate"><p class="note">Loading…</p></div>
+<div id="main" hidden style="display:contents">
+<div class="app" id="pMap">
+<aside>
+  <div><label for="q">Search one plot, or paste a list of addresses or plot IDs</label>
+    <textarea id="q" rows="2" placeholder="D-AB-1, C-AB-20, PLT-0123&#10;or a road, block, owner or beacon" autocomplete="off" spellcheck="false"></textarea>
+    <p id="qMsg" class="note" role="status" hidden></p></div>
+  <div class="grid2">
+    <div><label for="fBlock">Block</label><select id="fBlock"></select></div>
+    <div><label for="fRoad">Road</label><select id="fRoad"></select></div>
+    <div><label for="fStatus">Status</label><select id="fStatus"></select></div>
+    <div><label for="fGroup">Group</label><select id="fGroup"></select></div>
+  </div>
+  <label class="check" for="fColor"><input id="fColor" type="checkbox"> Colour all plots by status</label>
+  <details><summary>More filters</summary><div class="grid2">
+    <div><label for="fMin">Area from (m²)</label><input id="fMin" type="number" inputmode="numeric" min="0"></div>
+    <div><label for="fMax">Area to (m²)</label><input id="fMax" type="number" inputmode="numeric" min="0"></div>
+    <div><label for="fUse">Land use</label><select id="fUse"></select></div>
+    <label class="check" for="fReview" style="align-self:end"><input id="fReview" type="checkbox"> Needs review</label></div></details>
+  <div class="count"><div><b id="nRes">0</b> <span id="nResTxt">plots match</span></div>
+    <div class="row"><button id="clear" type="button">Clear</button><button id="dlCsv" type="button">CSV</button><button id="dlPdf" type="button">Report (PDF)</button></div></div>
+  <button id="bBulk" type="button" hidden></button>
+  <div class="list" id="list" role="list"></div>
+  <section id="detail"></section>
+</aside>
+<div class="mapwrap" id="mapwrap"><canvas id="map" aria-label="Map of the layout. Drag to move, scroll or pinch to zoom, click a plot to select it."></canvas>
+  <div class="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zfit" type="button" aria-label="Show whole layout" style="font-size:13px">All</button></div>
+  <div class="legend" id="legend"></div><div class="tip" id="tip" hidden></div></div>
+</div>
+<div class="page" id="pApprovals" hidden></div>
+<div class="page" id="pPeople" hidden></div>
+</div>
+<p id="msg" class="toast" role="status" hidden></p>
+<dialog id="dlgPw"><form method="dialog" class="form" style="margin:0"><label for="npw">New password (at least 8 characters)</label><input type="password" id="npw" minlength="8" required autocomplete="new-password"><p class="err" role="alert"></p><div class="row"><button class="primary" value="ok">Change password</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body></html>
