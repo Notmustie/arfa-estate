@@ -136,5 +136,7 @@ button.danger{color:light-dark(#b3261e,#ffb4ab);border-color:light-dark(#e3b5b1,
 .lab{font-size:12px;color:var(--mute)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:10px}.seg label{margin:0;cursor:pointer}.seg input{position:absolute;opacity:0;width:1px;height:1px}.seg span{display:block;padding:9px 16px;font-size:15px;color:var(--ink);background:var(--bg)}.seg label+label span{border-left:1px solid var(--line)}
 .seg input:checked+span{background:light-dark(#00783a,#4fc07a);color:light-dark(#fff,#06210f);font-weight:600}.seg input:focus-visible+span{outline:2px solid var(--green);outline-offset:-3px}
+.cutline{margin-top:8px;font-size:14px;color:var(--ink)}
 .done{border:1px solid var(--green);border-left-width:5px;border-radius:6px;background:var(--panel);padding:14px 16px;margin:12px 0;display:grid;gap:10px}
-
+.wrap{display:inline-block;white-space:normal;max-width:210px}
+table.sum{border-collapse:collapse;font-size:15px;width:min(420px,100%)}#slCuts{margin-top:10px}.sum td,.sum th{padding:6px 0;border-bottom:1px solid var(--line);text-align:left}.sum td:last-child,.sum th:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:24px}.sum tr:last-child th{border-bottom:3px double var(--mute)}
