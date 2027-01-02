@@ -22,7 +22,7 @@ function kit(){
   const head=t=>{doc.setFillColor(...GREEN);doc.rect(0,0,W,2.6,'F');doc.setFillColor(...AMBER);doc.rect(0,2.6,W,.9,'F');if(art.eco)pic('eco',M,4.8,24.5);else T('ARFA Eco Neighbourhood',M,13,{b:1,s:10,c:GREEN});T(CO.name,W-M,10.5,{b:1,s:9,c:DEEP,opt:{align:'right'}});T(t,W-M,15,{s:9,c:MUTE,opt:{align:'right'}});doc.setDrawColor(...GREEN);doc.setLineWidth(.4);doc.line(M,19,W-M,19)};
   const foot=(by,left)=>{const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...GREEN);doc.setLineWidth(.4);doc.line(M,H-16,W-M,H-16);T(left,M,H-11.5,{s:7.5,c:MUTE});T(CO.at+'   '+CO.tel,M,H-7.6,{s:6.8,c:DEEP});T(when+(by?'   Printed by '+by:'')+'   Page '+i+' of '+n,W-M,H-11.5,{s:7.5,c:MUTE,opt:{align:'right'}})}};
   return {doc,W,H,M,T,fitText,head,foot,pic}}
-function build({plots,rec,status,base,road,filters,certs}){
+function build({plots,rec,status,base,road,name,listOnly,sum,certs}){
   const {doc,W,H,M,T,fitText,head,foot,pic}=kit();
   const ringPath=(rs,X,Y,mode)=>{for(const r of rs){doc.moveTo(X(r[0][0]),Y(r[0][1]));for(let i=1;i<r.length;i++)doc.lineTo(X(r[i][0]),Y(r[i][1]));doc.close()}mode==='F'?doc.fillEvenOdd():mode==='S'?doc.stroke():doc.fillStrokeEvenOdd()};
   function clipBox(x,y,w,h,fn){doc.saveGraphicsState();doc.rect(x,y,w,h,null);doc.clip();doc.discardPath();fn();doc.restoreGraphicsState();doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.rect(x,y,w,h,'S')}
@@ -97,14 +97,16 @@ function build({plots,rec,status,base,road,filters,certs}){
     doc.setDrawColor(...GREEN);doc.setLineWidth(.3);doc.setLineDashPattern([1.2,1.2],0);doc.circle(R-13,sign+2.5,12.5,'S');doc.setLineDashPattern([],0);T('Company stamp',R-13,sign+3.3,{s:7.6,c:MUTE,opt:{align:'center'}});
     T('Valid only when signed and stamped. Issued from the estate records; it does not replace a Certificate of Occupancy from Kaduna State.',L,H-24.3,{s:7.2,c:MUTE});band()}
   if(certs){plots.forEach((p,i)=>{if(i)doc.addPage();certPage(p,certs[p.pid],plots._all)});return doc}
-  if(plots.length>1){head('Plot report');T(plots.length+' plots',M,30,{b:1,s:22,c:DEEP});const lab=plots.filter(p=>p.ap),sum=lab.reduce((a,p)=>a+p.ap,0);
-    T('Total labelled area: '+num(sum)+' m²'+(lab.length<plots.length?' ('+(plots.length-lab.length)+' with no labelled area left out)':''),M,38);let y=44;if(filters){const L=doc.splitTextToSize(safe('Search: '+filters),W-2*M).slice(0,3);T(L.join('\n'),M,y,{c:MUTE,s:9});y+=4.2*L.length+3}
+  if(plots.length>1){const top=listOnly?'Plot list':'Plot report';head(top);T(fitText(name||'Plots',W-2*M,22,1),M,30,{b:1,s:22,c:DEEP});
+    let y=36;if(sum){const cw=(W-2*M)/4,rows=sum.rows.flatMap(r=>{const o=[];for(let i=0;i<r.length;i+=4)o.push(r.slice(i,i+4));return o}),h=rows.length*11.4+3;doc.setFillColor(236,246,239);doc.rect(M,y,W-2*M,h,'F');doc.setFillColor(...AMBER);doc.rect(M,y,1.6,h,'F');
+      rows.forEach((r,k)=>r.forEach(([a,b],i)=>{const x=M+5+i*cw;T(a,x,y+5+k*11.4,{s:8,c:MUTE});let z=k?10.5:12.5;doc.setFont('helvetica','bold');for(;z>7;z-=.5){doc.setFontSize(z);if(doc.getTextWidth(safe(b))<=cw-6)break}T(b,x,y+10+k*11.4,{b:1,s:z,c:k?INK:DEEP})}));y+=h+5;for(const t of sum.notes){T(t,M,y,{s:8.5,c:MUTE});y+=4.2}}
+    y+=2;
     const C=[[M,'Address',32],[M+34,'Plot ID',20],[M+56,'Road',58],[M+116,'Area',0],[M+130,'Status',20],[M+152,'Owner',30]];
     const th=()=>{for(const c of C)T(c[1],c[1]==='Area'?c[0]+11:c[0],y,{s:8,c:MUTE,opt:c[1]==='Area'?{align:'right'}:{}});doc.setDrawColor(...LINE);doc.line(M,y+1.5,W-M,y+1.5);y+=6};y+=3;th();
-    for(const p of plots){if(y>H-22){doc.addPage();head('Plot report: list continued');y=26;th()}const r=rec[p.pid]||{};
+    for(const p of plots){if(y>H-22){doc.addPage();head(top+', continued');y=26;th()}const r=rec[p.pid]||{};
       T(fitText(p.k||('Plot '+p.n),32,9,1),C[0][0],y,{b:1,s:9});T(p.pid,C[1][0],y,{s:9});T(fitText(p._road||'None',52,9),C[2][0],y,{s:9});T(p.ap?num(p.ap):'-',C[3][0]+11,y,{s:9,opt:{align:'right'}});T(fitText(status(p),20,9),C[4][0],y,{s:9});T(fitText(r.owner||'-',30,9),C[5][0],y,{s:9});y+=5.2}
-    doc.addPage()}
-  plots.forEach((p,i)=>{if(i)doc.addPage();plotPage(p,plots._all)});
+    if(!listOnly)doc.addPage()}
+  if(!listOnly)plots.forEach((p,i)=>{if(i)doc.addPage();plotPage(p,plots._all)});
   foot(plots._by,'Areas, lengths and bearings are as labelled on the survey drawing. Not a title document.');
   return doc}
 // lists and owner reports: facts, then tables that run over as many pages as they need. Column widths are in mm and add up to 182.
